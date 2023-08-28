@@ -69,7 +69,7 @@ func (n *Node) HandleVoteResp(from int, r VoteResp) (bool, error) {
 		return false, nil
 	}
 	n.votes[from] = true
-	if len(n.votes) > (len(n.peers)+1)/2 {
+	if len(n.votes) > len(n.peers)/2 { // peers includes this node
 		n.role = Leader
 		return true, nil
 	}
