@@ -4,6 +4,7 @@ import (
 	"encoding/gob"
 	"errors"
 	"os"
+	"path/filepath"
 )
 
 type state struct {
@@ -15,7 +16,7 @@ type state struct {
 	SnapData  []byte
 }
 
-// persist writes term, vote and log atomically (write, fsync, rename).
+// persist writes term, vote and log atomically (write, fsync, rename, fsync dir).
 // It must complete before any RPC response is sent; see Figure 2 of the paper.
 // Caller holds mu.
 func (n *Node) persist() error {
@@ -39,7 +40,15 @@ func (n *Node) persist() error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp, n.path)
+	if err := os.Rename(tmp, n.path); err != nil {
+		return err
+	}
+	d, err := os.Open(filepath.Dir(n.path))
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
 }
 
 func (n *Node) load() error {
